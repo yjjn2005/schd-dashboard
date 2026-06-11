@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCHD 배당 포트폴리오 대시보드 | yjjn2005</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg0:#0b1220; --bg1:#101a30; --card:rgba(255,255,255,.045);
+  --line:rgba(201,162,39,.25); --gold:#c9a227; --gold2:#e8c558;
+  --txt:#e9edf5; --sub:#8b95ab; --green:#3ddc97; --red:#ff6b81; --blue:#5b9dff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:
+  radial-gradient(1200px 600px at 80% -10%,rgba(201,162,39,.10),transparent 60%),
+  radial-gradient(900px 500px at -10% 110%,rgba(91,157,255,.08),transparent 60%),
+  linear-gradient(160deg,var(--bg0),var(--bg1));
+  color:var(--txt);min-height:100vh;padding:28px 20px 60px}
+.wrap{max-width:1080px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+h1{font-size:26px;font-weight:900;letter-spacing:-.5px}
+h1 .tk{color:var(--gold2)}
+.sub{color:var(--sub);font-size:13px;margin-top:4px}
+.live{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;backdrop-filter:blur(8px)}
+.pill .l{font-size:11px;color:var(--sub);letter-spacing:.5px}
+.pill .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill .d{font-size:11px;margin-left:4px}
+.up{color:var(--green)}.dn{color:var(--red)}
+#refresh{cursor:pointer;background:linear-gradient(135deg,var(--gold),#9a7a1a);color:#0b1220;font-weight:700;border:none;border-radius:14px;padding:12px 18px;font-size:13px;font-family:inherit;transition:.2s}
+#refresh:hover{filter:brightness(1.15)}
+#status{font-size:11px;color:var(--sub);width:100%;text-align:right}
+#status .ok{color:var(--green)} #status .warn{color:var(--gold2)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav button{flex:1;min-width:150px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;color:var(--sub);
+  background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:13px 10px;transition:.2s}
+nav button.on{color:#0b1220;font-weight:700;background:linear-gradient(135deg,var(--gold2),var(--gold));border-color:var(--gold);box-shadow:0 6px 24px rgba(201,162,39,.25)}
+section{display:none;animation:fade .35s ease}
+section.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid rgba(255,255,255,.07);border-left:3px solid var(--gold);border-radius:16px;padding:18px 20px;backdrop-filter:blur(8px)}
+.kpi .l{font-size:12px;color:var(--sub);margin-bottom:7px;letter-spacing:.3px}
+.kpi .v{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.kpi .s{font-size:12px;color:var(--sub);margin-top:5px;font-variant-numeric:tabular-nums}
+.kpi.hl{border-left-color:var(--green)}
+.kpi.hl .v{color:var(--green)}
+.kpi.gold .v{color:var(--gold2)}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:20px;margin-bottom:18px;backdrop-filter:blur(8px)}
+.card h3{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--gold2)}
+.chartbox{position:relative;height:300px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{color:var(--gold2);font-weight:700;text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.3px;white-space:nowrap}
+td{text-align:right;padding:11px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+th:first-child,td:first-child{text-align:left;font-weight:500}
+tr:hover td{background:rgba(201,162,39,.05)}
+td.em{color:var(--gold2);font-weight:700}
+td.gr{color:var(--green)}
+.note{font-size:12px;color:var(--sub);line-height:1.7;margin-top:10px}
+.assume{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.assume label{font-size:11px;color:var(--sub);display:block;margin-bottom:4px}
+.assume .box{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px 14px}
+.assume input{width:80px;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--gold2);font-size:16px;font-weight:700;font-family:inherit;text-align:right;outline:none}
+.trade{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.trade select,.trade input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-family:inherit;font-size:14px;outline:none;width:130px}
+.trade button{cursor:pointer;border:none;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:700;font-size:13px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#0b1220;transition:.2s}
+.trade button:hover{filter:brightness(1.15)}
+.trade button.ghost{background:transparent;border:1px solid var(--line);color:var(--sub)}
+.del{cursor:pointer;background:none;border:none;color:var(--red);font-size:12px;font-family:inherit}
+footer{text-align:center;color:var(--sub);font-size:11px;margin-top:34px;line-height:1.8}
+@media(max-width:640px){h1{font-size:21px}.kpi .v{font-size:20px}.chartbox{height:240px}body{padding:16px 10px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1><span class="tk">SCHD</span> 배당 포트폴리오 대시보드</h1>
+    <div class="sub" id="subline">Schwab US Dividend Equity ETF</div>
+  </div>
+  <div class="live">
+    <div class="pill"><div class="l">SCHD 현재가</div><div class="v" id="pxV">$32.25</div></div>
+    <div class="pill"><div class="l">USD/KRW 환율</div><div class="v" id="fxV">₩1,531.38</div></div>
+    <button id="refresh">⟳ 실시간 갱신</button>
+  </div>
+  <div id="status">기준값 표시 중 — 갱신 버튼을 누르면 Yahoo Finance 시세를 불러옵니다</div>
+</header>
+
+<div class="assume">
+  <div class="box"><label>배당성장률 %/년</label><input id="aDgr" type="number" value="8" step="0.5"></div>
+  <div class="box"><label>주가상승률 %/년</label><input id="aGro" type="number" value="5" step="0.5"></div>
+  <div class="box"><label>배당소득세 %</label><input id="aTax" type="number" value="15" step="1"></div>
+  <div class="box"><label>환율 수동입력 ₩</label><input id="aFx" type="number" value="1531.38" step="1"></div>
+  <div class="box"><label>현재가 수동입력 $</label><input id="aPx" type="number" value="32.25" step="0.01"></div>
+</div>
+
+<nav>
+  <button data-t="t1" class="on">현재 자산현황</button>
+  <button data-t="t2">현재 배당현금흐름</button>
+  <button data-t="t3">향후 자산현황</button>
+  <button data-t="t4">향후 배당현금흐름</button>
+  <button data-t="t5">목표달성 시뮬레이션</button>
+</nav>
+
+<section id="t1" class="on">
+  <div class="grid" id="g1"></div>
+  <div class="card"><h3>투자원금 vs 평가금액</h3><div class="chartbox"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h3>매수 / 매도 수동입력</h3>
+    <div class="trade">
+      <select id="tType"><option value="buy">매수</option><option value="sell">매도</option></select>
+      <input id="tQty" type="number" placeholder="수량 (주)" min="1">
+      <input id="tPx" type="number" placeholder="단가 $" step="0.01" min="0">
+      <button id="tAdd">거래 추가</button>
+      <button id="tReset" class="ghost">전체 초기화</button>
+    </div>
+    <table id="tbTx"></table>
+    <div class="note">※ 매수 시 평단가 자동 재계산 · 매도 시 수량 차감 + 실현손익 표시 · 거래내역은 이 브라우저에 저장됩니다(localStorage) · 기본 보유: 20,198주 @ $27.24</div>
+  </div>
+</section>
+
+<section id="t2">
+  <div class="grid" id="g2"></div>
+  <div class="card"><h3>연도별 세후 배당금 (원화)</h3><div class="chartbox"><canvas id="c2"></canvas></div></div>
+  <div class="card"><h3>분기별 주당 배당금 상세</h3>
+    <table id="tb2"></table>
+    <div class="note">※ 2024년은 -8% 역산 추정, 2026년은 1분기 $0.26 확정 + 이후 8% 성장 가정 · 세후 = 세전 × (1−세율)</div>
+  </div>
+</section>
+
+<section id="t3">
+  <div class="grid" id="g3"></div>
+  <div class="card"><h3>연도별 평가금액 추이 (2025 ~ 2030)</h3><div class="chartbox"><canvas id="c3"></canvas></div></div>
+  <div class="card"><h3>연도별 자산 상세</h3><table id="tb3"></table>
+  <div class="note">※ 주가상승률 가정 적용, 보유수량 고정 · 원화 = 평가금액 × 환율</div></div>
+</section>
+
+<section id="t4">
+  <div class="grid" id="g4"></div>
+  <div class="card"><h3>세후 배당 현금흐름 — 원/년 · 원/월</h3><div class="chartbox"><canvas id="c4"></canvas></div></div>
+  <div class="card"><h3>연도별 배당 상세</h3><table id="tb4"></table>
+  <div class="note">※ 배당 재투자(DRIP) 미반영 — 재투자 시 실제 수치는 표를 상회 · YoC = 세전 배당 ÷ 투자원금</div></div>
+</section>
+
+<section id="t5">
+  <div class="grid" id="g5"></div>
+  <div class="card"><h3>투자원금 대비 누적배당 · 평가금액 추이</h3><div class="chartbox"><canvas id="c5"></canvas></div></div>
+  <div class="card"><h3>연도별 마일스톤 상세</h3><table id="tb5"></table>
+  <div class="note">※ 배당 100% 회수 = 누적 세후 배당이 투자원금과 같아지는 시점 · 자산 2배 = 평가금액이 원금의 200%가 되는 시점 · 총수익 2배 = 평가금액+누적배당 기준 · 보유수량 고정, DRIP 미반영</div></div>
+</section>
+
+<footer>
+  본 대시보드는 추정치 기반 참고용이며 투자 권유가 아닙니다 · 시세: Yahoo Finance (지연 시세)<br>
+  상단 가정값을 수정하면 모든 탭이 즉시 재계산됩니다
+</footer>
+</div>
+
+<script>
+const BASE={sh:20198,avg:27.24}, DIV25=1.05;
+let txns=[]; try{txns=JSON.parse(localStorage.getItem('schd_tx')||'[]')}catch(e){}
+function saveTx(){try{localStorage.setItem('schd_tx',JSON.stringify(txns))}catch(e){}}
+function walk(){ // 거래 반영: 보유수량/평단/실현손익 계산
+  let sh=BASE.sh, avg=BASE.avg, rows=[];
+  txns.forEach((t,i)=>{
+    let realized=null;
+    if(t.k==='buy'){ avg=(sh*avg+t.q*t.p)/(sh+t.q); sh+=t.q; }
+    else { realized=t.q*(t.p-avg); sh-=t.q; }
+    rows.push({i,k:t.k,q:t.q,p:t.p,d:t.d,sh,avg,realized});
+  });
+  return {sh,avg,rows};
+}
+const Q={ "2024 (추정)":[.23,.24,.24,.26], "2025 (실제)":[.25,.26,.26,.28], "2026 (예상)":[.26,.28,.28,.31] };
+let px=32.25, fx=1531.38;
+const $=id=>document.getElementById(id);
+const usd=(n,d=0)=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const krw=n=>'₩'+Math.round(n).toLocaleString('ko-KR');
+const pct=(n,d=1)=>(n*100).toFixed(d)+'%';
+const A=()=>({dgr:+$('aDgr').value/100, gro:+$('aGro').value/100, tax:+$('aTax').value/100});
+let charts={};
+function mkChart(id,cfg){ if(charts[id])charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+Chart.defaults.color='#8b95ab'; Chart.defaults.font.family="'Noto Sans KR',sans-serif";
+Chart.defaults.borderColor='rgba(255,255,255,.06)';
+
+function kpi(l,v,s,cls=''){return `<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`}
+
+function render(){
+  const {dgr,gro,tax}=A();
+  const W=walk(), SHARES=W.sh, AVG=W.avg;
+  $('subline').textContent=`Schwab US Dividend Equity ETF · 보유 ${SHARES.toLocaleString()}주 · 평단 ${usd(AVG,2)} · 세율 ${(tax*100).toFixed(0)}%`;
+  const cost=SHARES*AVG, val=SHARES*px, gain=val-cost, rr=gain/cost;
+
+  // ---- 거래내역 테이블 ----
+  $('tbTx').innerHTML = W.rows.length
+    ? '<tr><th>일자</th><th>구분</th><th>수량</th><th>단가</th><th>실현손익</th><th>거래 후 보유</th><th>거래 후 평단</th><th></th></tr>'+
+      W.rows.map(r=>`<tr><td>${r.d}</td><td style="color:${r.k==='buy'?'var(--blue)':'var(--red)'}">${r.k==='buy'?'매수':'매도'}</td>
+        <td>${r.q.toLocaleString()}주</td><td>$${r.p.toFixed(2)}</td>
+        <td class="${r.realized!=null&&r.realized>=0?'gr':''}">${r.realized!=null?usd(r.realized)+' ('+krw(r.realized*fx)+')':'—'}</td>
+        <td>${r.sh.toLocaleString()}주</td><td>$${r.avg.toFixed(2)}</td>
+        <td><button class="del" onclick="delTx(${r.i})">삭제</button></td></tr>`).join('')
+    : '<tr><td style="text-align:left;color:var(--sub)">거래내역이 없습니다 — 위에서 매수/매도를 입력하세요</td></tr>';
+
+  // ---- Tab1 현재 자산현황 ----
+  $('g1').innerHTML=
+    kpi('보유수량',SHARES.toLocaleString()+' 주','평균 매수단가 '+usd(AVG,2))+
+    kpi('평가금액',usd(val),krw(val*fx),'gold')+
+    kpi('평가손익',usd(gain),krw(gain*fx),'hl')+
+    kpi('평가수익률',pct(rr,2),'투자원금 '+usd(cost));
+  mkChart('c1',{type:'bar',data:{labels:['투자원금','평가금액'],
+    datasets:[{data:[cost,val],backgroundColor:['rgba(139,149,171,.45)','rgba(201,162,39,.85)'],borderRadius:10,barThickness:70}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>usd(c.raw)+' · '+krw(c.raw*fx)}}},
+    scales:{y:{ticks:{callback:v=>'$'+(v/1000)+'K'}}},maintainAspectRatio:false}});
+
+  // ---- Tab2 현재 배당현금흐름 ----
+  const yrs=Object.keys(Q);
+  const rows=yrs.map(y=>{const per=Q[y].reduce((a,b)=>a+b,0);
+    const pre=per*SHARES, post=pre*(1-tax);
+    return {y,qs:Q[y],per,pre,post,wy:post*fx,wm:post*fx/12};});
+  const cur=rows[2];
+  $('g2').innerHTML=
+    kpi('2026년 세후 배당 (원/년)',krw(cur.wy),usd(cur.post)+' /년','gold')+
+    kpi('2026년 세후 배당 (원/월)',krw(cur.wm),usd(cur.post/12)+' /월','hl')+
+    kpi('시가배당률',pct(DIV25/px,2),'2025년 배당 ÷ 현재가')+
+    kpi('YoC (평단 기준)',pct(DIV25/AVG,2),'2025년 배당 ÷ 평단가');
+  $('tb2').innerHTML='<tr><th>연도</th><th>1분기</th><th>2분기</th><th>3분기</th><th>4분기</th><th>주당/년</th><th>세후 $</th><th>세후 원/년</th><th>세후 원/월</th></tr>'+
+    rows.map(r=>`<tr><td>${r.y}</td>${r.qs.map(q=>`<td>$${q.toFixed(2)}</td>`).join('')}
+      <td>$${r.per.toFixed(2)}</td><td>${usd(r.post)}</td><td class="em">${krw(r.wy)}</td><td class="gr">${krw(r.wm)}</td></tr>`).join('');
+  mkChart('c2',{type:'bar',data:{labels:yrs,datasets:[
+    {label:'세후 원/년',data:rows.map(r=>r.wy),backgroundColor:'rgba(201,162,39,.85)',borderRadius:8}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>krw(c.raw)}}},
+    scales:{y:{ticks:{callback:v=>(v/1e6).toFixed(0)+'백만'}}},maintainAspectRatio:false}});
+
+  // ---- 시뮬레이션 데이터 (2025=현재 ~ 2030) ----
+  const sim=[];
+  for(let i=0;i<=5;i++){
+    const yr=2025+i, p=px*Math.pow(1+gro,i), d=DIV25*Math.pow(1+dgr,i);
+    const v=p*SHARES, g=v-cost, pre=d*SHARES, post=pre*(1-tax);
+    sim.push({yr:i===0?'현재':String(yr),p,v,g,rr:g/cost,d,pre,post,wy:post*fx,wm:post*fx/12,yoc:pre/cost});
+  }
+  const f=sim[5];
+
+  // ---- Tab3 향후 자산현황 ----
+  $('g3').innerHTML=
+    kpi('2030년 예상 주가',usd(f.p,2),'연 '+pct(gro,1)+' 상승 가정')+
+    kpi('2030년 평가금액',usd(f.v),krw(f.v*fx),'gold')+
+    kpi('누적 자본차익',usd(f.g),krw(f.g*fx),'hl')+
+    kpi('누적 수익률',pct(f.rr,1),'투자원금 대비');
+  $('tb3').innerHTML='<tr><th>연도</th><th>예상 주가</th><th>평가금액 $</th><th>평가금액 ₩</th><th>누적차익 $</th><th>수익률</th></tr>'+
+    sim.map(r=>`<tr><td>${r.yr}</td><td>${usd(r.p,2)}</td><td>${usd(r.v)}</td>
+      <td class="em">${krw(r.v*fx)}</td><td>${usd(r.g)}</td><td class="gr">${pct(r.rr,1)}</td></tr>`).join('');
+  mkChart('c3',{type:'line',data:{labels:sim.map(r=>r.yr),datasets:[
+    {label:'평가금액 $',data:sim.map(r=>r.v),borderColor:'#e8c558',backgroundColor:'rgba(201,162,39,.15)',fill:true,tension:.35,pointRadius:4,pointBackgroundColor:'#e8c558'}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>usd(c.raw)+' · '+krw(c.raw*fx)}}},
+    scales:{y:{ticks:{callback:v=>'$'+(v/1000)+'K'}}},maintainAspectRatio:false}});
+
+  // ---- Tab4 향후 배당현금흐름 ----
+  $('g4').innerHTML=
+    kpi('2030년 세후 배당 (원/년)',krw(f.wy),usd(f.post)+' /년','gold')+
+    kpi('2030년 세후 배당 (원/월)',krw(f.wm),usd(f.post/12)+' /월','hl')+
+    kpi('2030년 YoC',pct(f.yoc,2),'현재 '+pct(sim[0].yoc,2)+' → 5년 후')+
+    kpi('5년 누적 세후 배당',krw(sim.slice(1).reduce((a,r)=>a+r.wy,0)),'2026~2030 합계');
+  $('tb4').innerHTML='<tr><th>연도</th><th>주당 배당</th><th>세전 $</th><th>세후 $</th><th>세후 원/년</th><th>세후 원/월</th><th>YoC</th></tr>'+
+    sim.map(r=>`<tr><td>${r.yr}</td><td>$${r.d.toFixed(2)}</td><td>${usd(r.pre)}</td><td>${usd(r.post)}</td>
+      <td class="em">${krw(r.wy)}</td><td class="gr">${krw(r.wm)}</td><td>${pct(r.yoc,2)}</td></tr>`).join('');
+  mkChart('c4',{type:'bar',data:{labels:sim.map(r=>r.yr),datasets:[
+    {type:'bar',label:'세후 원/년',data:sim.map(r=>r.wy),backgroundColor:'rgba(201,162,39,.8)',borderRadius:8,yAxisID:'y'},
+    {type:'line',label:'세후 원/월',data:sim.map(r=>r.wm),borderColor:'#3ddc97',pointBackgroundColor:'#3ddc97',tension:.35,yAxisID:'y2'}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+krw(c.raw)}}},
+    scales:{y:{ticks:{callback:v=>(v/1e6).toFixed(0)+'백만'}},
+            y2:{position:'right',grid:{display:false},ticks:{callback:v=>(v/1e4).toFixed(0)+'만'}}},maintainAspectRatio:false}});
+
+  // ---- Tab5 목표달성 시뮬레이션 ----
+  let cum=0, ms=[], m1=null, m2=null, m3=null;
+  for(let i=1;i<=40;i++){
+    const yr=2025+i;
+    cum += DIV25*Math.pow(1+dgr,i)*SHARES*(1-tax);
+    const v=px*Math.pow(1+gro,i)*SHARES;
+    const divPct=cum/cost, valPct=v/cost, totPct=(v+cum)/cost;
+    if(m1===null&&divPct>=1)m1={yr,n:i};
+    if(m2===null&&valPct>=2)m2={yr,n:i};
+    if(m3===null&&totPct>=2)m3={yr,n:i};
+    ms.push({yr,cum,v,divPct,valPct,totPct});
+  }
+  const showN=Math.min(40,Math.max(m1?m1.n:0,m2?m2.n:0,m3?m3.n:0)+2||15);
+  $('g5').innerHTML=
+    kpi('배당 100% 회수 시점',m1?m1.yr+'년':'40년 이후',m1?'최초 매수 후 약 '+m1.n+'년 — 누적 세후 배당 = 투자원금':'','gold')+
+    kpi('자산 2배 시점',m2?m2.yr+'년':'40년 이후',m2?'약 '+m2.n+'년 — 평가금액 = 원금 × 2':'주가상승만 반영','hl')+
+    kpi('총수익 2배 시점',m3?m3.yr+'년':'40년 이후',m3?'약 '+m3.n+'년 — 평가금액+누적배당 = 원금 × 2':'')+
+    kpi('투자원금',usd(cost),krw(cost*fx));
+  $('tb5').innerHTML='<tr><th>연도</th><th>누적 세후배당 $</th><th>원금 대비</th><th>평가금액 $</th><th>원금 대비</th><th>총수익 배수</th></tr>'+
+    ms.slice(0,showN).map(r=>{
+      const hit=(m1&&r.yr===m1.yr)||(m2&&r.yr===m2.yr)||(m3&&r.yr===m3.yr);
+      return `<tr style="${hit?'background:rgba(201,162,39,.12)':''}"><td>${r.yr}${(m1&&r.yr===m1.yr)?' 🏆배당100%':''}${(m2&&r.yr===m2.yr)?' 🏆자산2배':''}</td>
+      <td>${usd(r.cum)}</td><td class="em">${pct(r.divPct,0)}</td>
+      <td>${usd(r.v)}</td><td class="gr">${pct(r.valPct,0)}</td><td>${r.totPct.toFixed(2)}x</td></tr>`}).join('');
+  mkChart('c5',{type:'line',data:{labels:ms.slice(0,showN).map(r=>r.yr),datasets:[
+    {label:'누적 세후배당 / 원금',data:ms.slice(0,showN).map(r=>r.divPct*100),borderColor:'#e8c558',backgroundColor:'rgba(201,162,39,.12)',fill:true,tension:.3,pointRadius:2},
+    {label:'평가금액 / 원금',data:ms.slice(0,showN).map(r=>r.valPct*100),borderColor:'#3ddc97',tension:.3,pointRadius:2},
+    {label:'기준 100%',data:ms.slice(0,showN).map(()=>100),borderColor:'rgba(255,255,255,.25)',borderDash:[6,6],pointRadius:0},
+    {label:'기준 200%',data:ms.slice(0,showN).map(()=>200),borderColor:'rgba(255,107,129,.4)',borderDash:[6,6],pointRadius:0}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw.toFixed(0)+'%'}}},
+    scales:{y:{ticks:{callback:v=>v+'%'}}},maintainAspectRatio:false}});
+
+  $('pxV').textContent=usd(px,2);
+  $('fxV').textContent='₩'+fx.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+// ---- Yahoo Finance 연동 ----
+async function yahoo(sym){
+  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
+  const tries=[url,
+    'https://api.allorigins.win/raw?url='+encodeURIComponent(url),
+    'https://corsproxy.io/?url='+encodeURIComponent(url)];
+  for(const u of tries){
+    try{
+      const r=await fetch(u,{signal:AbortSignal.timeout(8000)});
+      if(!r.ok)continue;
+      const j=await r.json();
+      const m=j?.chart?.result?.[0]?.meta;
+      if(m?.regularMarketPrice)return m.regularMarketPrice;
+    }catch(e){}
+  }
+  return null;
+}
+async function refresh(){
+  $('status').innerHTML='Yahoo Finance에서 시세를 불러오는 중...';
+  const [p,f]=await Promise.all([yahoo('SCHD'),yahoo('KRW=X')]);
+  const t=new Date().toLocaleString('ko-KR');
+  if(p){px=p;$('aPx').value=p.toFixed(2);}
+  if(f){fx=f;$('aFx').value=f.toFixed(2);}
+  if(p&&f)$('status').innerHTML=`<span class="ok">● 실시간 연동됨</span> — Yahoo Finance · ${t}`;
+  else if(p||f)$('status').innerHTML=`<span class="warn">● 일부만 갱신됨</span> (${p?'주가 OK':'주가 실패'} / ${f?'환율 OK':'환율 실패'}) · ${t}`;
+  else $('status').innerHTML=`<span class="warn">● 연동 실패 — 기준값 사용 중</span> (네트워크/CORS 제한 시 수동입력 칸을 이용하세요) · ${t}`;
+  render();
+}
+window.delTx=i=>{txns.splice(i,1);saveTx();render();};
+$('tAdd').addEventListener('click',()=>{
+  const k=$('tType').value, q=Math.floor(+$('tQty').value), p=+$('tPx').value;
+  if(!q||q<=0||!p||p<=0){alert('수량과 단가를 올바르게 입력하세요');return;}
+  if(k==='sell'&&q>walk().sh){alert('보유수량('+walk().sh.toLocaleString()+'주)을 초과해 매도할 수 없습니다');return;}
+  txns.push({k,q,p,d:new Date().toISOString().slice(0,10)});
+  saveTx();$('tQty').value='';$('tPx').value='';render();
+});
+$('tReset').addEventListener('click',()=>{
+  if(confirm('모든 거래내역을 삭제하고 기본 보유(20,198주 @ $27.24)로 되돌릴까요?')){txns=[];saveTx();render();}
+});
+$('refresh').addEventListener('click',refresh);
+['aDgr','aGro','aTax'].forEach(id=>$(id).addEventListener('input',render));
+$('aFx').addEventListener('input',e=>{fx=+e.target.value||fx;render();});
+$('aPx').addEventListener('input',e=>{px=+e.target.value||px;render();});
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t).classList.add('on');
+}));
+render();
+refresh();
+</script>
+</body>
+</html>
